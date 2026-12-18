@@ -5,13 +5,21 @@
 //! a folded section whose tab works; and a walkthrough that plays it all through: two tabs apart
 //! picked, grouped where the first was (they glide together under a new header), named, carried
 //! up above the Lumen section, folded, opened and removed (its tabs stay where they are). R
-//! replays; S selects two tabs, G groups them, F folds the first section.
+//! replays; S selects two tabs, G groups them, F folds the first section. The Dragging a header
+//! variant pauses mid-drag, the Lumen section lifted over Harbor, for a still of header reorder.
 
 use super::*;
 use crate::stories::{Story, Trigger, replay, stage};
 use crate::tabs::sections::{self as sec, Section, drag, naming, select};
 
-const VARIANTS: &[(&str, usize)] = &[("Default", 0), ("Multi-selected", 1), ("Naming new section", 2), ("Collapsed section", 3), ("Walkthrough", 4)];
+const VARIANTS: &[(&str, usize)] = &[
+    ("Default", 0),
+    ("Multi-selected", 1),
+    ("Naming new section", 2),
+    ("Collapsed section", 3),
+    ("Walkthrough", 4),
+    ("Dragging a header", 5),
+];
 
 const KEYS: &[Trigger] = &[
     replay(open),
@@ -105,6 +113,21 @@ fn open(s: &mut App, play: &mut rune::Play<'_, App>) {
             if let Some(id) = open {
                 *s.route = Route::here(id);
             }
+        }
+        5 => {
+            // A second named section, so lifting Lumen's header has somewhere to be carried: pause
+            // mid-drag with the section floating over Harbor and the list opened for its landing.
+            let harbor = vec![uid(s, 3), uid(s, 4)];
+            sec::state_mut(s).doc.sections.push(Section { id: "story-harbor".into(), name: "Harbor".into(), collapsed: false, members: harbor });
+            let end = super::look::section_style(s);
+            let items = sec::shown_items(s);
+            let reduced_motion = *s.appearance_state.reduced_motion;
+            let event = drag::Event::DownSection { id: "story-lumen".into(), items, end, start_scroll: 0.0, touch: false };
+            drag::step(&mut sec::state_mut(s).drag, event);
+            drag::step(
+                &mut sec::state_mut(s).drag,
+                drag::Event::MoveSection { dy: 118.0, scroll_y: 0.0, viewport: None, reduced_motion },
+            );
         }
         _ => {}
     }
